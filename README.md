@@ -4,6 +4,10 @@ A software archaeology experiment: rebuilding selected components of the histori
 
 **Documentation only.** No Microsoft or IBM source code, proprietary tools, patches containing proprietary code, binaries, ROMs, disk images, or automation scripts are hosted here. This is not a Windows distribution, a claim of open-source licensing for the historical code, or a VibeMach component. Obtain any third-party materials independently with appropriate permission. Windows and IBM product names are used for identification only.
 
+## Working source-based reconstruction
+
+**The original Windows 3.1 core is demonstrably functional when rebuilt from this historical source snapshot.** This project has reached a real Standard Mode desktop and executed a rebuilt application on the rebuilt KERNEL, USER and GDI components, rather than merely inspecting the sources or reproducing the user interface. A single-application runtime configuration was subsequently validated: Calculator starts directly and closing it returns to DOS. Some original bundled libraries and the external WW0548 update remain dependencies. This is the first verified working reconstruction in this project; no worldwide priority or complete clean build is claimed.
+
 ## Start here
 
 1. [Build procedure](BUILD.md) — prepare a disposable source tree, configure DOSBox, bootstrap the DOS and Windows toolchains, build in dependency order, and check artifacts.
@@ -13,7 +17,7 @@ A software archaeology experiment: rebuilding selected components of the histori
 
 ## Current status (28 December 2026)
 
-- **Confirmed:** retail and debug 286/386 kernel builds, USER/GDI retail and debug builds, startup logo, Standard Mode desktop, Program Manager group loading, Calculator window and keyboard input.
+- **Confirmed:** retail and debug 286/386 kernel builds, USER/GDI retail and debug builds, startup logo, Standard Mode desktop, Program Manager group loading, Calculator window and keyboard input, and single-application runtime with Calculator as the shell.
 - **Build results only:** WIN386 retail/debug, selected drivers and SDK libraries. Command-level success is not a guarantee of runtime correctness.
 - **Unresolved:** Control Panel applets, remote mouse motion, Enhanced Mode graphics, multimedia system compilation, the remaining applications and a complete clean rebuild.
 
