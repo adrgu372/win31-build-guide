@@ -52,3 +52,44 @@ These sizes are evidence of one build, not required reproducibility targets.
 6. Re-run the manual instructions on a fresh authorized snapshot and document every environment adjustment and artifact checksum.
 
 No full clean rebuild or distributable operating system is claimed.
+
+# Second reproduction — 28 December 2026 (macOS)
+
+Performed separately from the record above. Host: Apple Silicon, macOS 27.3; dosbox-staging 0.82.2 for both compilation and runtime. Programs were started one by one on disposable copies of the runtime, and each window was captured.
+
+## Results
+
+| Area | Result | Evidence |
+| --- | --- | --- |
+| KRNL386, GDI, USER retail | PASS | Boot in Standard and Enhanced Mode |
+| KRNL386 sizes | Same as the first record | Retail 75,490 and debug 91,858 bytes. Only sizes were compared, not contents |
+| Boot log | PASS | `WIN /S /B` and `WIN /3 /B` with no `LoadFail` entries |
+| Program Manager, File Manager, Print Manager | PASS | Windows displayed |
+| Control Panel | PASS | Nine applets, eleven with multimedia. Individual dialogs not tested |
+| Minesweeper, Solitaire, Notepad, Write, Paintbrush, Terminal, Cardfile, Calendar, Clock, Character Map, Clipboard Viewer, Recorder, Sysedit, Tutorial, Winver | PASS | Windows displayed |
+| WinHelp | PASS | Bundled CALC.HLP displayed |
+| Mystify screen saver | PASS | Animation displayed |
+| MMSYSTEM, Sound Recorder, Media Player | PASS | Compiled and windows displayed; playback not tested |
+| PIF Editor | PASS | Window displayed |
+| Enhanced Mode | PASS | Winver, File Manager and a DOS prompt; normal colors |
+| Mouse | PASS | Pointer motion and menu use by a local user |
+| Calculator | Blocked | Builds; WIN87EM.DLL was not installed |
+| Object Packager | Partial | Builds and starts; "Failed to register server" |
+| SETUP, SWAPFILE, language DLLs, debug binaries | Build only | Not run |
+
+## Limits
+
+- "PASS" means started and displayed, not functionally tested.
+- C runtime and import libraries were the bundled ones. The Tutorial data file and the WinHelp DOS stub were bundled too.
+- This was not a clean single-pass build. Some intermediate files (including fonts, debug kernel and GDI objects) came from an earlier partial attempt on the same host; the affected GDI binary was relinked with the correct libraries.
+- No source file was edited except the WinHelp header described in [COMPONENTS.md](COMPONENTS.md#winhelp-winhelphelp31).
+
+## Items from the first record that are now resolved or narrowed
+
+1. Mouse motion works with local input.
+2. MAIN.CPL loads when it contains its resources and VER.DLL and LZEXPAND.DLL are present.
+3. Most remaining applications build.
+4. MMSYSTEM compiles.
+5. Enhanced Mode boots.
+
+Still open: a clean rebuild from a fresh snapshot with checksums, and rebuilding the import libraries from source.

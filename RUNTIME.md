@@ -132,3 +132,92 @@ dosbox \
 The relevant SYSTEM.INI setting is shell=CALC.EXE in [boot]. In the successful test, closing Calculator returned to DOS rather than displaying Program Manager. The WIN87EM.DLL was present in the copied runtime and was also placed next to Calculator, with the Windows directories on PATH.
 
 This is a demonstrated single-application configuration of the rebuilt Windows 3.1 components, not evidence that Microsoft released a separate Windows 3.1 Runtime edition. The historical source still contains compatibility handling for older Runtime editions: core/kernel/LDAUX.ASM (around line 427) describes Excel 2.1 and earlier detecting Runtime through the MSDOS module. The kernel makefile also defines separate ROMWIN builds for 286 and 386, which are distinct from this runtime configuration and have not been tested.
+
+## 7. Fuller desktop (second reproduction)
+
+Tested on macOS with dosbox-staging 0.82.2 and 16 MB of memory. In addition to section 1:
+
+| Files | Destination |
+| --- | --- |
+| COMMDLG, SHELL, VER, LZEXPAND, TOOLHELP, OLECLI, OLESVR, DDEML .DLL | WINDOWS\SYSTEM |
+| MAIN.CPL (complete, 148,560 bytes), DRIVERS.CPL, SND.CPL | WINDOWS\SYSTEM |
+| KBDUS.DLL, plus SSERIFE.FON, SERIFE.FON and COURE.FON | WINDOWS\SYSTEM |
+| VGACOLOR.2GR | WINDOWS\SYSTEM |
+| Applications, WINHELP.EXE, *.SCR, RECORDER.DLL, PBRUSH.DLL, WINTUTOR.DAT | WINDOWS |
+| win31/apps/setup/CONTROL.SRC, renamed CONTROL.INI | WINDOWS |
+
+Core modules (KRNL386, USER, GDI, drivers and fonts) were placed only in WINDOWS\SYSTEM, with WIN.COM in WINDOWS. Add `keyboard.dll=KBDUS.DLL` to `[keyboard]`, and list the fonts in the `[fonts]` section of WIN.INI, for example `MS Sans Serif 8,10,12,14,18,24 (VGA res)=SSERIFE.FON`.
+
+Control Panel then shows Color, Fonts, Ports, Mouse, Desktop, Keyboard, Printers, International and Date/Time. With the multimedia files it also shows Drivers and Sound. MAIN.CPL imports VER and LZEXPAND; without either it cannot load.
+
+`WIN /S /B` writes BOOTLOG.TXT. Search it for `LoadFail` before looking for more complicated causes.
+
+## 8. DOS prompt
+
+Without a grabber, starting COMMAND.COM reports `Cannot find the file WINOLDAP.GRB`. Install VGACOLOR.2GR and add this to `[boot]`:
+
+~~~ini
+286grabber=VGACOLOR.2GR
+~~~
+
+Restart Windows, then use File > Run > COMMAND.COM. The prompt ran in Standard and Enhanced Mode. Returning with `exit` was not verified.
+
+## 9. Multimedia and Enhanced Mode
+
+Copy to WINDOWS\SYSTEM: MMSYSTEM.DLL, MMTASK.TSK, the multimedia .DRV and .386 files, WIN386.EXE, WINOA386.MOD, VGA.3GR, the WIN386R fonts and CPWIN386.CPL. Copy SOUNDREC.EXE, MPLAYER.EXE, PIFEDIT.EXE and WAVELINE.FON to WINDOWS. Then extend SYSTEM.INI:
+
+~~~ini
+[boot]
+drivers=mmsystem.dll
+386grabber=VGA.3GR
+
+[386Enh]
+display=*vddvga
+keyboard=*vkd
+mouse=*vmd
+network=*vnetbios,*dosnet
+ebios=*ebios
+device=vtdapi.386
+device=*vpicd
+device=*vtd
+device=*reboot
+device=*vdmad
+device=*vsd
+device=*v86mmgr
+device=*pageswap
+device=*dosmgr
+device=*vmpoll
+device=*wshell
+device=*BLOCKDEV
+device=*PAGEFILE
+device=*vfd
+device=*parity
+device=*biosxlat
+device=*vcd
+device=*vmcpd
+device=*combuff
+device=*cdpscsi
+local=CON
+FileSysChange=off
+Paging=no
+
+[drivers]
+timer=timer.drv
+midimapper=midimap.drv
+wave=sndblst2.drv
+midi=msadlib.drv
+
+[sndblst.drv]
+port=220
+int=7
+dmachannel=1
+
+[mci]
+WaveAudio=mciwave.drv
+Sequencer=mciseq.drv
+CDAudio=mcicda.drv
+~~~
+
+The `[boot]` lines are additions to the existing section, not a replacement. SNDBLST2.DRV reads the `[sndblst.drv]` section too.
+
+`WIN /3` then boots to a normally colored desktop, and Winver reports `386 Enhanced Mode Windows Version 3.10`. The pink display of the first experiment did not appear. The exact difference responsible was not isolated: the host, DOSBox version, SYSTEM.INI and grabber all differed. Paging was disabled, so swap files are untested. Sound drivers load, but playback was not tested. SETUP.INF also pairs the Sound Blaster drivers with VSBD.386, which was not enabled here.

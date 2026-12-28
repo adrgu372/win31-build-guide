@@ -14,12 +14,23 @@ A software archaeology experiment: rebuilding selected components of the histori
 2. [Runtime setup](RUNTIME.md) — assemble a minimal Windows directory, configure Standard Mode, and supply Calculator's missing floating-point runtime.
 3. [Troubleshooting](TROUBLESHOOTING.md) — linker errors, missing headers/libraries, startup failures, Control Panel and mouse diagnostics.
 4. [Test record](TESTING.md) — successful and unsuccessful components, measurements, runtime evidence, and remaining work.
+5. [Component reference](COMPONENTS.md) — directory, make arguments, includes, output sizes and runtime result for each component.
 
 ## Current status (28 December 2026)
 
 - **Confirmed:** retail and debug 286/386 kernel builds, USER/GDI retail and debug builds, startup logo, Standard Mode desktop, Program Manager group loading, Calculator window and keyboard input, and single-application runtime with Calculator as the shell.
 - **Build results only:** WIN386 retail/debug, selected drivers and SDK libraries. Command-level success is not a guarantee of runtime correctness.
 - **Unresolved:** Control Panel applets, remote mouse motion, Enhanced Mode graphics, multimedia system compilation, the remaining applications and a complete clean rebuild.
+
+### Second reproduction (macOS, 28 December 2026)
+
+A separate run on Apple Silicon with dosbox-staging went further, using the same snapshot:
+
+- **Confirmed at runtime:** Standard and Enhanced Mode, Control Panel, File Manager, WinHelp, a DOS prompt, and most bundled applications, including Minesweeper, Solitaire, Write and Paintbrush.
+- **Compiled and loading, playback untested:** MMSYSTEM, Sound Recorder, Media Player and the sound card drivers.
+- **Still open:** Object Packager registration, printer and network drivers, help files, and a clean single-pass rebuild. Calculator still needs an external WIN87EM.DLL.
+
+The main lessons are to use the Windows libraries in SONIC\TOOLS\LIB and to run XMSMAKE throughout. See [BUILD.md section 9](BUILD.md#9-second-reproduction-one-environment-for-almost-everything) and the [test record](TESTING.md). The status list above describes the first experiment.
 
 The examined extracted disc contained about 217 MiB across 15,071 files; the local CLOC report counted approximately 1.54 million recognized lines of code, including assembly. These are measurements of one snapshot, not estimates of Windows 3.1 as a whole.
 

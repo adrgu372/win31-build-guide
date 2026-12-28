@@ -25,6 +25,29 @@ These are observations from the December 2026 experiment. Apply only relevant ch
 | Fixed mouse coordinates while clicks work | Both DOSBox and DOSBox-X failed to report motion in a DOS INT 33h test independent of Windows. Testing was via RustDesk on an X11 host. This points toward the remote input path; no confirmed physical-mouse result yet. | Open |
 | WIN /3 pink graphics | Enhanced Mode binary exists but boot/display not validated. | Open |
 
+## Findings from the second reproduction (macOS)
+
+These add to the table above; its status column records the first experiment.
+
+| Symptom | Finding / action | Status |
+| --- | --- | --- |
+| LINK L2029: DOSSETVEC, DOSEXIT, DOSQHANDTYPE, DOSWRITE | An OS/2 C runtime was linked. Put SONIC/TOOLS/LIB first in LIB; never rename the *LIBCE or *DLLCEMK files from DEV/LIB | Resolved |
+| LINK L2029: ANSITOOEM, OEMTOANSI | The LIBW.LIB in use was incomplete: these are exported by the keyboard driver. Use the bundled LIBW.LIB from SONIC/TOOLS/LIB | Resolved |
+| C1060 in USER (HELPCALL.C) | Use XMSMAKE and set MAKE=XMSMAKE | Resolved |
+| C1060 in MMSYSTEM | Did not occur with XMSMAKE and the stock compiler. Cause of the original failure not isolated | Not reproduced |
+| Control Panel reports no CPL modules | A one-pass build leaves MAIN.CPL without resources; see COMPONENTS.md. Also check VER.DLL and LZEXPAND.DLL, because CONTROL.EXE suppresses the loader's error box. That this explains the first experiment is an inference | Resolved here |
+| WIN /3 pink graphics | Did not occur with the SYSTEM.INI in RUNTIME.md section 9. Cause not isolated | Not reproduced |
+| Cannot find the file WINOLDAP.GRB | Install VGACOLOR.2GR and set 286grabber in SYSTEM.INI | Resolved |
+| Object Packager: Failed to register server | OLESVR looks up the class in the registration database, which is normally loaded from SETUP.REG by REGEDIT. REGEDIT source was not found in the snapshot | Open |
+| Sysedit: cannot open C:\CONFIG.SYS | The file does not exist in the DOSBox drive; harmless | Expected |
+| C1024: OLE.H not found (Write, Paintbrush, Cardfile, Packager) | Add WIN31/SDK/OLE/CLIENT to INCLUDE | Resolved |
+| C2061: HWAVE in MCISEQ | SONIC/DDK precedes SONIC/MMSYSTEM in INCLUDE; remove it | Resolved |
+| A2116: mmddk.inc not found in MMSOUND | Add SONIC/DDK or SONIC/MMSYSTEM to INCLUDE | Resolved |
+| MMSOUND stops after copying MMSOUND.RCV | TOUCH.EXE is missing from PATH; add SONIC/TOOLS/BIN | Resolved |
+| CORE/SYSTEM fails immediately | No default makefile: use `-f system` | Resolved |
+| TOOLHELP directory missing | The source is in CORE/DEBUG/TOOLHELP | Resolved |
+| Starting a .SCR with WIN: no application is associated | Select it with SCRNSAVE.EXE in SYSTEM.INI, or copy it to an .EXE name and run it with /s | Expected |
+
 ## Build versus runtime success
 
 A command-level PASS is not proof of a functioning binary: legacy makefiles can continue after ignored errors, return a misleading status, or copy stale files. Validate size, format, provenance, fresh timestamps, and actual execution. In particular do not count bundled libraries as built from source.

@@ -155,3 +155,85 @@ find /path/to/work -type f -iname 'krnl*.exe' -exec sha256sum {} \;
 ~~~
 
 NE format validation is necessary but does not demonstrate that the system can boot. Keep failed logs, do not promote failed artifacts, and keep retail/debug variants separate. See [RUNTIME.md](RUNTIME.md) for assembling the tested runtime.
+
+
+## 9. Second reproduction: one environment for almost everything
+
+A second reproduction on macOS (28 December 2026) built and booted most of the desktop, multimedia and Enhanced Mode. The settings below replace the header and library promotion of sections 4 to 6: nothing was copied into DEV\INC or DEV\LIB. Only SONIC\INC\MMSYSVER.H was copied, into SONIC\RINC, for MMSOUND.
+
+Mount the parent of dos, sonic, win31 and winhelp as D: and use one DOSBox per component:
+
+~~~bat
+SET PATH=D:\WIN31\DEV\TOOLS;D:\DOS\TOOLS\BIN;D:\SONIC\TOOLS\BIN;Z:\
+SET LIB=D:\SONIC\TOOLS\LIB;D:\WIN31\DEV\LIB;D:\WIN31\DEV\LIB\SDK
+SET INCLUDE=D:\WIN31\CORE\INC;D:\WIN31\DEV\INC;D:\WIN31\SDK\COMMDLG;D:\WIN31\CORE\KERNEL
+SET INIT=D:\WIN31\DEV\TOOLS
+SET TMP=D:\TMP
+SET TEMP=D:\TMP
+SET MAKE=XMSMAKE
+D:
+CD \WIN31\APPS\GAMES\WINMINE
+XMSMAKE > D:\LOGS\WINMINE.LOG
+~~~
+
+Create D:\TMP and D:\LOGS first, and give each parallel worker its own TMP directory.
+
+Minesweeper is a good first test: it builds in seconds and exercises the compiler, resource compiler, linker and Windows libraries. Directories, arguments and sizes for everything else are in [COMPONENTS.md](COMPONENTS.md).
+
+### Library order matters
+
+SONIC\TOOLS\LIB must come first. It has the complete set of **Windows** C runtime and import libraries. WIN31\DEV\LIB has similarly named files that target **DOS or OS/2** (SLIBCE, MLIBCE, SDLLCEMK, MDLLCEMK and so on). An earlier attempt copied and renamed those to SLIBCAW, MLIBCEW, SDLLCEW and MDLLCEW. The result was unresolved externals such as DOSSETVEC, DOSEXIT and DOSQHANDTYPE. The linker still wrote an EXE, so checking only that the file exists hides the failure.
+
+### Use XMSMAKE, including for recursion
+
+Set MAKE=XMSMAKE as well as starting XMSMAKE directly, so that nested makes use it too. With NMAKE, USER failed with C1060 (out of far heap) in HELPCALL.C even with C1L.EXE. With XMSMAKE, both USER and MMSYSTEM compiled with the stock compiler.
+
+### Because import libraries are bundled, most waves can run in parallel
+
+The bundled import libraries let applications link before the corresponding DLLs are rebuilt. Real ordering constraints are few: APPS\COMMON before the applications, SCRNSAVE\COMMON before the savers, LZ\LIBS before LZEXPAND, and MMSYSTEM before other multimedia components. This is faster but is not a clean all-from-source build: record the libraries as bundled. Do not run two builds in the same source directory at once.
+
+### Check every result
+
+~~~sh
+grep -iE 'L2029|unresolved|fatal|error [A-Z][0-9]' /path/to/work/logs/WINMINE.LOG
+file /path/to/work/win31/apps/games/winmine/WINMINE.EXE
+~~~
+
+A successful make exit status is not enough. See the MAIN.CPL case in [COMPONENTS.md](COMPONENTS.md#maincpl-needs-two-passes).
+
+
+## macOS Host Notes (DOSBox Staging & BIN/CUE Conversion)
+
+These notes document running this build procedure on **macOS** (Apple Silicon) using `dosbox-staging` (0.82.2).
+
+### 1. Converting `Win31.bin` (`MODE1/2352`) to `Win31.iso`
+
+The Archive.org snapshot provides a raw `MODE1/2352` BIN/CUE image (`Win31.bin` / `Win31.cue`). To mount it directly in DOSBox (`imgmount d Win31.iso -t iso`) or UTM on macOS without `bchunk`, strip the 16-byte sync/header and 288-byte ECC/EDC per sector to produce a standard 2048-byte/sector ISO:
+
+```python
+with open("Win31.bin", "rb") as fin, open("Win31.iso", "wb") as fout:
+    while sector := fin.read(2352):
+        fout.write(sector[16:16 + 2048])
+```
+
+### 2. Read-Only Attributes After `xcopy`
+
+Files copied from the mounted ISO (`D:`) to the writable workspace (`C:`) inherit read-only attributes, causing `dosbox-staging` to log `FILESYSTEM: protected from modification` during builds. Clear them on macOS before running `nmake`:
+
+```sh
+chmod -R u+w tmp_build/WIN31
+```
+
+### 3. Headless / Automated `dosbox-staging` on macOS
+
+- `SDL_VIDEODRIVER=dummy` aborts in `dosbox-staging` 0.82.2 on macOS because it falls back to OpenGL. Run with the native Cocoa video driver instead.
+- `dosbox-staging` blocks `exit` if a command finishes in under 1 second (`SHELL: Exit blocked because program quit after only ... seconds`). Writing a sentinel file (`echo done > c:\done.txt`) from a batch file (`GO1.BAT`) allows automated scripts to detect completion cleanly.
+- Keep redirected log filenames within DOS 8.3 limits (e.g., `KERNEL.LOG`, `GDI.LOG`).
+
+### 4. Further `dosbox-staging` observations
+
+- For automation, wait for a sentinel file and then terminate that DOSBox process by its process ID. This also handles the blocked `exit` after very short runs, for example when a directory has no default makefile.
+- Every worker opens a window and can take keyboard focus. Avoid typing during a parallel build.
+- `SDL_AUDIODRIVER=dummy` works and silences workers.
+- A linker prompt such as `Enter new file spec` waits forever, so give each worker a timeout.
+- macOS file systems are normally case-insensitive, so mixed-case names from the ISO cause no trouble.
