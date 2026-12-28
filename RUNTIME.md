@@ -109,3 +109,26 @@ Calculator displayed its window and accepted keyboard input after this dependenc
 ## 5. Test incrementally
 
 Use Standard Mode before attempting WIN /3. Enhanced Mode showed a pink display during the experiment; no reliable fix has been validated. Use fresh snapshots for debug binaries and configuration changes.
+
+
+## 6. Single-application runtime (validated)
+
+Launching WIN /S CALC.EXE under the standard configuration launches Calculator but leaves Program Manager minimized after the application closes. To reproduce the behavior of an application-specific Windows runtime, set Calculator as the shell itself in a separate runtime copy.
+
+~~~sh
+TEST=$(mktemp -d "$HOME/win31-runtime-single.XXXXXX")
+cp -a --reflink=auto "$HOME/win31-runtime/." "$TEST/"
+sed -i 's/^shell=.*/shell=CALC.EXE/I' "$TEST/WINDOWS/SYSTEM.INI"
+cp -v "$TEST/WINDOWS/SYSTEM/WIN87EM.DLL" "$TEST/WINDOWS/WIN87EM.DLL"
+
+dosbox \
+  -c "mount c \"$TEST\"" \
+  -c 'c:' \
+  -c 'cd \WINDOWS' \
+  -c 'SET PATH=C:\WINDOWS;C:\WINDOWS\SYSTEM;Z:\' \
+  -c 'WIN /S'
+~~~
+
+The relevant SYSTEM.INI setting is shell=CALC.EXE in [boot]. In the successful test, closing Calculator returned to DOS rather than displaying Program Manager. The WIN87EM.DLL was present in the copied runtime and was also placed next to Calculator, with the Windows directories on PATH.
+
+This is a demonstrated single-application configuration of the rebuilt Windows 3.1 components, not evidence that Microsoft released a separate Windows 3.1 Runtime edition. The historical source still contains compatibility handling for older Runtime editions: core/kernel/LDAUX.ASM (around line 427) describes Excel 2.1 and earlier detecting Runtime through the MSDOS module. The kernel makefile also defines separate ROMWIN builds for 286 and 386, which are distinct from this runtime configuration and have not been tested.
