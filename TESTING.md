@@ -36,6 +36,7 @@ These sizes are evidence of one build, not required reproducibility targets.
 
 - Standard Mode (WIN /S): startup logo, Program Manager at 640x480, groups and application launching.
 - Calculator: initially missing WIN87EM.DLL; opened and accepted keyboard input after the external WW0548 dependency was supplied.
+- Single-application runtime: WIN /S CALC.EXE left Program Manager minimized on exit. With CALC.EXE configured as the [boot] shell and WIN87EM.DLL accessible, Calculator launched directly and the experimenter confirmed runtime-like exit back to DOS. The working original source-based reconstruction is therefore validated for this use case; it is not a claim of a separate official Runtime edition or a worldwide first.
 - Notepad debug test: initialization, ShowWindow, message loop and timer/key/click events observed. Comprehensive editing not tested.
 - Control Panel: opens but reports missing/unloadable .CPL modules; unresolved.
 - Mouse: click messages reached the application, coordinates stayed fixed. Independent DOS motion test also failed during RustDesk use. Test with physical mouse before modifying Windows input code further.
