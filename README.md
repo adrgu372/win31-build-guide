@@ -27,5 +27,6 @@ The instructions describe the experiment and a manual equivalent of the build wa
 
 - [Conrad's Home — Windows 3.1 Archive](https://www.conradshome.com/win31/archive/), a useful reference for historical support notes such as WW0548.
 - The local snapshot's own SETENV.BAT, BUILD.BAT and per-component makefiles are the primary references for the build procedure.
+- https://archive.org/download/ibm-os2-v2.x-windows-3.1-source-code
 
 Contributions are welcome in the form of independently written documentation, verified commands, and reproducible test results. Please do not upload third-party proprietary source code or binaries.
